@@ -1,0 +1,239 @@
+CodingCamp-181025-Paramitha/
+│
+├── index.html
+├── css/
+│   └── style.css
+└── js/
+    └── app.js
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List | Paramitha</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>To-Do List</h1>
+
+    <!-- FORM: Add Task -->
+    <form id="todo-form">
+      <input id="task-input" type="text" placeholder="Enter a new task..." />
+      <input id="date-input" type="date" />
+      <button type="submit">Add Task</button>
+    </form>
+
+    <!-- FILTER -->
+    <section class="filter">
+      <input id="filter-input" type="text" placeholder="Search tasks..." />
+      <select id="date-filter">
+        <option value="all">All Dates</option>
+        <option value="today">Today</option>
+      </select>
+    </section>
+
+    <!-- TASK LIST -->
+    <ul id="todo-list"></ul>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
+/* ===========================
+   TO-DO LIST STYLES
+   Author: Paramitha
+   =========================== */
+
+:root {
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  background-color: #fafafa;
+  color: #333;
+}
+
+.container {
+  max-width: 650px;
+  margin: 50px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+input[type="text"],
+input[type="date"],
+select {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+button {
+  padding: 10px 15px;
+  border: none;
+  background-color: #3b82f6;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background-color: #2563eb;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 6px;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  background-color: #f9f9f9;
+}
+
+li span {
+  display: block;
+}
+
+li small {
+  color: #666;
+}
+
+.delete-btn {
+  background-color: #ef4444;
+  border: none;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.delete-btn:hover {
+  background-color: #dc2626;
+}
+
+.filter {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+// ===============
+// TO-DO LIST APP
+// ===============
+
+// Get DOM elements
+const form = document.getElementById('todo-form');
+const taskInput = document.getElementById('task-input');
+const dateInput = document.getElementById('date-input');
+const listEl = document.getElementById('todo-list');
+const filterInput = document.getElementById('filter-input');
+const dateFilter = document.getElementById('date-filter');
+
+// Load saved todos
+let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+// Save todos
+function saveTodos() {
+  localStorage.setItem('todos', JSON.stringify(todos));
+}
+
+// Render todos
+function render(list = todos) {
+  listEl.innerHTML = '';
+  if (list.length === 0) {
+    listEl.innerHTML = '<li>No tasks yet!</li>';
+    return;
+  }
+  list.forEach((todo, index) => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span>
+        <strong>${escapeHtml(todo.text)}</strong><br>
+        <small>${todo.date || 'No date selected'}</small>
+      </span>
+      <button class="delete-btn" data-index="${index}">Delete</button>
+    `;
+    listEl.appendChild(li);
+  });
+}
+
+// Escape HTML for safety
+function escapeHtml(str) {
+  return str.replace(/[&<>'"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[c]));
+}
+
+// Validation
+function validateInput(text, date) {
+  if (!text || text.trim() === '') {
+    alert('Please enter a task description.');
+    return false;
+  }
+  return true;
+}
+
+// Add task
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const text = taskInput.value.trim();
+  const date = dateInput.value;
+  if (!validateInput(text, date)) return;
+
+  todos.push({ text, date });
+  saveTodos();
+  render();
+  form.reset();
+});
+
+// Delete task
+listEl.addEventListener('click', e => {
+  if (e.target.classList.contains('delete-btn')) {
+    const index = e.target.dataset.index;
+    todos.splice(index, 1);
+    saveTodos();
+    render();
+  }
+});
+
+// Filter tasks by text
+filterInput.addEventListener('input', () => {
+  const keyword = filterInput.value.toLowerCase();
+  const filtered = todos.filter(t => t.text.toLowerCase().includes(keyword));
+  render(filtered);
+});
+
+// Filter tasks by date (today/all)
+dateFilter.addEventListener('change', () => {
+  if (dateFilter.value === 'today') {
+    const today = new Date().toISOString().slice(0, 10);
+    const filtered = todos.filter(t => t.date === today);
+    render(filtered);
+  } else {
+    render();
+  }
+});
+
+// Initial render
+render();
